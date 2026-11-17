@@ -18,7 +18,7 @@ public-inbox, Bitbucket Data Center, Gerrit Code Review, GitKraken,
 GitHub Desktop, Sourcetree, tig, lazygit, gitui, Garden, Git Cola,
 GitButler, Sublime Merge, delta, difftastic, Kinetic Merge,
 git-credential-azure, git-credential-oauth, git-lfs, b4, git-cl,
-git-filter-repo, git-branchless, git-bug.
+GitHub CLI, git-filter-repo, git-branchless, git-bug.
 
 To get help about all the supported options, this should be used
 like this:
@@ -806,6 +806,7 @@ RELEASES = {
     'git-lfs': GitHubTags('git-lfs/git-lfs', r'^v(\d+\.\d+\.\d+)$'),
     'b4': GitHubTags('mricon/b4', r'^v(\d+\.\d+\.\d+)$'),
     'git-cl': GitHubTags('BHFock/git-cl', r'^(\d+\.\d+\.\d+)$'),
+    'GitHub CLI': GitHubTags('cli/cli', r'^v(\d+\.\d+\.\d+)$'),
     'git-filter-repo': GitHubTags('newren/git-filter-repo', r'^v(\d+\.\d+\.\d+)$'),
     'git-branchless': GitHubTags('arxanas/git-branchless', r'^v(\d+\.\d+\.\d+)$'),
     'git-bug': GitHubTags('git-bug/git-bug', r'^v?(\d+\.\d+\.\d+)$'),
