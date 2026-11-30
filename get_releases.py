@@ -709,16 +709,32 @@ class PublicInboxNews(Releases):
     def __init__(self):
         Releases.__init__(self, self.URL)
 
+    # Plain HTTP fallback, used when HTTPS cannot connect (public-inbox.org
+    # has been seen refusing connections on port 443 while port 80 works).
+    FALLBACK_URL = 'http://public-inbox.org/NEWS'
+
+    def _fetch(self):
+        resp = None
+        for url in (self.URL, self.FALLBACK_URL):
+            print('> Requesting {}'.format(url))
+            try:
+                resp = requests.get(url, timeout=30,
+                                    headers={'User-Agent': 'Mozilla/5.0'})
+            except requests.exceptions.ConnectionError as e:
+                print('Error fetching {}: {}'.format(url, e))
+                continue
+            except requests.exceptions.RequestException as e:
+                print('Error fetching {}: {}'.format(url, e))
+                return None
+            if not resp.ok:
+                print('Error {} fetching {}'.format(resp.status_code, url))
+                return None
+            return resp
+        return None
+
     def get_releases(self):
-        print('> Requesting {}'.format(self.URL))
-        try:
-            resp = requests.get(self.URL, timeout=30,
-                                headers={'User-Agent': 'Mozilla/5.0'})
-        except requests.exceptions.RequestException as e:
-            print('Error fetching {}: {}'.format(self.URL, e))
-            return
-        if not resp.ok:
-            print('Error {} fetching {}'.format(resp.status_code, self.URL))
+        resp = self._fetch()
+        if resp is None:
             return
 
         text = resp.text
