@@ -597,17 +597,53 @@ class GitLabReleases(Releases):
 
         return results
 
+    def _patch_releases(self, section_url):
+        """Parse the patch releases page, which is a table whose rows are
+        'Release date | GitLab X.Y.Z, ...' (newest first). Returns a list
+        of (version, url, date) tuples. Non-GitLab rows (for example
+        'GitLab AI Gateway ...') are skipped."""
+        print('> Requesting {}'.format(section_url))
+        soup = self._fetch_soup(section_url)
+        if not soup:
+            return []
+
+        results = []
+        for row in soup.select('table tbody tr'):
+            cells = row.find_all('td')
+            if len(cells) < 2:
+                continue
+            link = cells[1].find('a')
+            if not link or not link.get('href'):
+                continue
+            title = link.get_text(' ', strip=True).replace('\xa0', ' ')
+            match = re.match(r'^GitLab\s+(\d+\.\d+\.\d+(?:\s*,\s*\d+\.\d+\.\d+)*)$', title)
+            if not match:
+                self._print_debug('Skipping patch row: {}'.format(title))
+                continue
+            date = get_date(cells[0].get_text(strip=True), '%B %d, %Y')
+            results.append((match.group(1), urljoin(self.BASE_URL, link['href']), date))
+
+        if not results:
+            print('Warning: no patch releases found on {}'.format(section_url))
+        return results
+
     def _release_date(self, release_url):
+        """Return (date, upcoming) for a release page. `upcoming` is True
+        when the page is a preview of a not-yet-released version."""
         soup = self._fetch_soup(release_url)
         if not soup:
-            return None
+            return None, False
+
+        title = soup.title.get_text(strip=True) if soup.title else ''
+        if 'upcoming release' in title.lower():
+            return None, True
 
         text = soup.get_text(' ', strip=True)
         match = self.DATE_RE.search(text)
         if not match:
-            return None
+            return None, False
 
-        return get_date(match.group(1), '%B %d, %Y')
+        return get_date(match.group(1), '%B %d, %Y'), False
 
     def _date_from_tags(self, version):
         primary = version.split(',')[0].strip()
@@ -619,13 +655,24 @@ class GitLabReleases(Releases):
     def get_releases(self):
         self._load_tag_dates()
         for section_url in self._section_urls():
+            if section_url == urljoin(self.BASE_URL, self.PATCHES_HREF):
+                for version, release_url, date in self._patch_releases(section_url):
+                    if date and date < self._last_date:
+                        break
+                    self._releases[version] = release_url
+                continue
+
             for version, release_url in self._section_releases(section_url):
                 date = self._date_from_tags(version)
                 if date is not None:
                     self._print_debug(
                         'Tag date for {}: {}'.format(version, date))
                 else:
-                    date = self._release_date(release_url)
+                    date, upcoming = self._release_date(release_url)
+                    if upcoming:
+                        self._print_debug(
+                            'Skipping upcoming release {}'.format(release_url))
+                        continue
                 if date is None:
                     self._print_debug(
                         'No parseable date for {}, including it (assumed recent).'.format(release_url))
