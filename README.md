@@ -22,7 +22,7 @@ pip install bs4 lxml requests
 # List all supported software and their source URL
 ./get_releases.py --list
 
-# Fetch releases from the last 30 days (requires GitHub credentials for GitHub repos)
+# Fetch releases from the last 45 days (requires GitHub credentials for GitHub repos)
 ./get_releases.py --user <github-user> --password <github-token>
 
 # Fetch releases since a specific date
