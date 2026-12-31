@@ -56,8 +56,11 @@ import requests
 
 from bs4 import BeautifulSoup
 
+# Allow for long gaps between editions and time spent preparing the newsletter.
+DEFAULT_DAYS = 45
+
 PARSER = argparse.ArgumentParser()
-PARSER.add_argument('-s', '--since', help='Get releases since that date. Format: YYYY-MM-DD. Default is 30 days before today.')
+PARSER.add_argument('-s', '--since', help=f'Get releases since that date. Format: YYYY-MM-DD. Default is {DEFAULT_DAYS} days before today.')
 PARSER.add_argument('-u', '--user', help='GitHub API user (required for GitHub repos).')
 PARSER.add_argument('-p', '--password', help='GitHub API password (required for GitHub repos).')
 PARSER.add_argument('-l', '--list', help='List supported software and their URL.', action="store_true")
@@ -70,7 +73,7 @@ ARGS = PARSER.parse_args()
 if ARGS.since:
     DATE = datetime.datetime.strptime(ARGS.since, '%Y-%m-%d').date()
 else:
-    DATE = datetime.date.today() - datetime.timedelta(days=30)
+    DATE = datetime.date.today() - datetime.timedelta(days=DEFAULT_DAYS)
 
 def get_date(string, fmt):
     string = re.sub(r'(\d)(th|st|nd|rd)', '\\1', string)
